@@ -1,0 +1,1543 @@
+<!doctype html><html lang="en-GB"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Applied Robotics ICT Practice</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbf3f7;color:#341d2c;font:16px/1.55 system-ui,sans-serif}main{max-width:780px;margin:auto;padding:34px 20px}header{margin-bottom:22px}h1{font-size:clamp(28px,6vw,45px);line-height:1.08;margin:0;color:#6e1743}h2{font-size:22px;line-height:1.4;margin:12px 0 20px}p{margin:8px 0}section{padding:clamp(18px,4vw,32px);border:1px solid #edd1df;border-radius:18px;background:#fff}label{font-weight:600}select,button{font:inherit;border:1px solid #c17b9d;border-radius:8px;background:#fff;color:inherit;padding:8px 12px}button{cursor:pointer}button:disabled{cursor:default;opacity:.55}button:focus-visible,select:focus-visible{outline:3px solid #a8316c;outline-offset:2px}.options{display:grid;gap:9px}.option{text-align:left;padding:12px}.right{background:#e9f6eb;border-color:#43804e}.wrong{background:#fdebef;border-color:#b74058}
+section{margin:16px 0}.question-meta{color:#7d2651;font-weight:650}.hint-button{margin-top:12px}.feedback{margin-bottom:0}#score{font-weight:650}.option[aria-disabled="true"]{cursor:default}.progress{position:sticky;top:0;background:#fbf3f7;border-bottom:1px solid #edd1df;padding:8px 0;z-index:1}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+main{max-width:1300px}.layout{display:grid;grid-template-columns:220px minmax(0,1fr) 220px;gap:18px;align-items:start}.side{position:sticky;top:87px;margin:0;padding:16px;max-height:calc(100vh - 100px);overflow:auto}.side h2{font-size:17px;margin:0 0 5px}.side p{font-size:14px}.numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:12px}.numbers button{padding:4px 0;min-height:34px}.numbers .active{outline:2px solid #9d3b70;outline-offset:-2px}.question{scroll-margin-top:95px}.question:focus{outline:2px solid #9d3b70}.attempts{list-style:none;padding:0}.attempts li{display:flex;gap:6px;justify-content:space-between;font-size:14px;border-top:1px solid #edd1df;padding:8px 0}.progress{margin-bottom:14px}#questions>section:first-child{margin-top:0}
+@media(max-width:900px){.layout{grid-template-columns:165px minmax(0,1fr) 165px;gap:10px}.side{padding:11px}.numbers{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.layout{display:flex;flex-direction:column}.layout>*{width:100%}.side{position:static;max-height:none}.numbers{grid-template-columns:repeat(auto-fit,minmax(33px,1fr))}[aria-labelledby="navigator-title"]{order:-1}#history-panel{order:1}}
+</style>
+<main><header><h1>Applied Robotics ICT Practice</h1><p>All topics has 30 questions and each individual topic has 15 </p></header>
+<div class="progress"><div class="toolbar"><label for="topic">Topic</label><select id="topic"><option value="">All topics</option></select><button id="restart" type="button">New attempt</button></div><p id="score" role="status"></p></div>
+<div class="layout">
+<section class="side" id="history-panel" aria-labelledby="history-title"><h2 id="history-title">Attempt scores</h2><p id="history-note"></p><ol id="history" class="attempts"></ol></section>
+<div id="questions"></div>
+<section class="side" aria-labelledby="navigator-title"><h2 id="navigator-title">Question navigator</h2><p>Tap a number to jump to that question.</p><nav class="numbers" id="navigator" aria-label="Questions"></nav></section>
+</div></main>
+<script>
+const bank = [
+ [
+  "Python",
+  "What does sum(a*b for a, b in zip([2, -1, 3], [4, 5, 2])) return?",
+  [
+   "9",
+   "-3",
+   "19",
+   "15"
+  ],
+  0,
+  "Multiply corresponding entries before adding.",
+  "The products are 8, −5 and 6. Their sum is 9."
+ ],
+ [
+  "Python",
+  "A 500 × 6 NumPy array Q stores one row per taxi state. Which expression returns the best action ID for state s?",
+  [
+   "Q[s].max()",
+   "Q[:, s].argmax()",
+   "Q[s].argmax()",
+   "Q.argmax()"
+  ],
+  2,
+  "Look for an index within one row.",
+  "Q[s].argmax() returns the column index of the largest value in state s."
+ ],
+ [
+  "Neural networks",
+  "Which estimator would you use to predict a continuous house price in Tutorial 2?",
+  [
+   "MLPClassifier",
+   "MLPRegressor",
+   "OneHotEncoder",
+   "MinMaxScaler"
+  ],
+  1,
+  "Look at the type of the target variable.",
+  "House price is a continuous numeric target, so this is a regression problem."
+ ],
+ [
+  "Neural networks",
+  "You have 320 training rows and 80 held-out test rows. Where should you compare hidden-layer sizes?",
+  [
+   "On the 80 test rows only",
+   "On all 400 rows before splitting",
+   "On a cross-validation split of the 80 test rows",
+   "Using cross-validation within the 320 training rows"
+  ],
+  3,
+  "Keep an independent set for the final estimate.",
+  "Cross-validation within training compares models while preserving the 80 held-out rows for final testing."
+ ],
+ [
+  "Neural networks",
+  "A model gets 100% training accuracy and 77.5% accuracy on 80 held-out states. Which interpretation is best supported?",
+  [
+   "It correctly predicted 62 of 80 held-out actions, with a gap between training and test performance.",
+   "It completed 62 of 80 simulated trips.",
+   "It correctly predicted 77.5% of each action class.",
+   "It guaranteed that 77.5% of its actions were optimal."
+  ],
+  0,
+  "The percentage looks at individual action labels.",
+  "0.775 × 80 = 62 correct decisions. This does not measure completed trips or per-class accuracy."
+ ],
+ [
+  "Markov models",
+  "A two-state chain starts in A with probability 0.60 and B with probability 0.40. If P(B next | A now) = 0.25 and P(B next | B now) = 0.75, what is the probability of B after one step?",
+  [
+   "0.30",
+   "0.50",
+   "0.45",
+   "0.75"
+  ],
+  2,
+  "Condition on both possible current states.",
+  "The probability is 0.60 × 0.25 + 0.40 × 0.75 = 0.45."
+ ],
+ [
+  "Markov models",
+  "Which observation would violate the Markov property for a proposed robot state?",
+  [
+   "The next state depends on the current action.",
+   "For the same current state and action, the next-state distribution differs depending on the previous state.",
+   "The current state has several possible next states.",
+   "Some states have different transition probabilities from others."
+  ],
+  1,
+  "Ask what extra information is needed to predict the next state.",
+  "The current state and action must contain enough information to determine the next-state distribution. Dependence on an earlier state signals missing information."
+ ],
+ [
+  "Q-learning",
+  "Rewards arrive in order −1, −1, +20. What is the discounted return from the first reward if γ = 0.5?",
+  [
+   "18",
+   "8.5",
+   "4",
+   "3.5"
+  ],
+  3,
+  "The third reward is multiplied by γ twice.",
+  "The return is −1 + 0.5 × (−1) + 0.5² × 20 = 3.5."
+ ],
+ [
+  "Q-learning",
+  "Q(s,a) = 4, reward = −1, max Q(s′,a′) = 10, α = 0.5 and γ = 0.9. The transition is nonterminal. What is the updated Q(s,a)?",
+  [
+   "6",
+   "8",
+   "5.5",
+   "4"
+  ],
+  0,
+  "Calculate the target and move halfway towards it.",
+  "The target is −1 + 0.9 × 10 = 8. The new value is 4 + 0.5 × (8 − 4) = 6."
+ ],
+ [
+  "Q-learning",
+  "A successful Taxi drop-off earns +20 and sets terminated=True. The maximum Q-value stored in the next row is 7. What target should the update use?",
+  [
+   "27",
+   "7",
+   "20",
+   "0"
+  ],
+  2,
+  "Ask whether the taxi can earn any more reward on this trip.",
+  "The trip has ended, so the learning target is the immediate reward, +20."
+ ],
+ [
+  "Q-learning",
+  "An epsilon-greedy policy picks a uniformly random action with probability 0.12 and otherwise takes its unique greedy action. There are six actions. What is the probability of selecting the greedy action?",
+  [
+   "88%",
+   "90%",
+   "12%",
+   "98%"
+  ],
+  1,
+  "The random branch can also select the greedy action.",
+  "The total probability is 0.88 + 0.12/6 = 0.90."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "A trip in Taxi-v3 reaches the external time limit with terminated=False and truncated=True. How should the coursework training loop handle that transition?",
+  [
+   "Continue the same episode and bootstrap",
+   "End the episode and set the reward to zero",
+   "End the episode and ignore the next-state Q-value",
+   "End the episode and retain the next-state term in the update"
+  ],
+  3,
+  "Separate when the loop stops from how the value target is calculated.",
+  "Truncation ends collection for this episode. The state is nonterminal for the underlying task, so the Q update can still bootstrap."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "On the same 200 seeded trips, a neural-network controller delivers 104 passengers, with the others timing out. What is the delivery rate?",
+  [
+   "52%",
+   "48%",
+   "77.5%",
+   "96%"
+  ],
+  0,
+  "Divide successful deliveries by all attempted trips.",
+  "104/200 = 0.52. The held-out action accuracy is a separate metric."
+ ],
+ [
+  "Pose and transforms",
+  "A frame is rotated 90° anticlockwise and translated by (3, 1). A point has local coordinates (2, 1). What are its coordinates after rotating the point and then adding the translation?",
+  [
+   "(4, 3)",
+   "(2, 3)",
+   "(5, 2)",
+   "(−2, 5)"
+  ],
+  1,
+  "A 90° anticlockwise rotation maps (x, y) to (−y, x).",
+  "Rotate (2, 1) to (−1, 2), then add (3, 1) to get (2, 3)."
+ ],
+ [
+  "Velocity kinematics",
+  "A planar two-link arm has lengths 2 m and 1 m and joint angles q₁ = π/2 and q₂ = −π/2, both relative to the preceding frame. Where is the end effector?",
+  [
+   "(−1, 2) m",
+   "(0, 3) m",
+   "(2, 1) m",
+   "(1, 2) m"
+  ],
+  3,
+  "The second link’s absolute angle is q₁ + q₂.",
+  "The first link contributes (0, 2), and the second points along +x and contributes (1, 0)."
+ ],
+ [
+  "Velocity kinematics",
+  "At one pose the Jacobian is [[0, −1], [2, 1]]. If the joint rates are [0.5, 2]ᵀ, what is the Cartesian velocity Jq̇?",
+  [
+   "[−2, 3]ᵀ",
+   "[−2, 2]ᵀ",
+   "[2, 3]ᵀ",
+   "[−1, 3]ᵀ"
+  ],
+  0,
+  "Calculate one dot product per row of J.",
+  "The first component is 0 × 0.5 − 1 × 2 = −2. The second is 2 × 0.5 + 1 × 2 = 3."
+ ],
+ [
+  "Velocity kinematics",
+  "What does det(J) = 0 imply for a square planar velocity Jacobian at a particular pose?",
+  [
+   "Every Cartesian velocity maps to a unique joint velocity.",
+   "The end effector must have zero velocity for every joint motion.",
+   "Some Cartesian velocity directions cannot be produced at that pose.",
+   "The forward position kinematics are undefined at that pose."
+  ],
+  2,
+  "Think about whether the matrix has full rank.",
+  "A zero determinant means the Jacobian loses rank. Its column space cannot span every Cartesian velocity direction."
+ ],
+ [
+  "Python",
+  "The array row Q[12] is [−1, 4, 2, 0, 4, −10]. What does NumPy’s argmax return for this row?",
+  [
+   "4",
+   "1",
+   "2",
+   "5"
+  ],
+  1,
+  "When the maximum appears twice, check the first occurrence.",
+  "The first maximum is at zero-based index 1. Random tie-breaking would require extra code."
+ ],
+ [
+  "Python",
+  "What is the shape of the result of multiplying a NumPy array of shape (2, 3) by one of shape (3, 1) using @?",
+  [
+   "(3, 3)",
+   "(3, 1)",
+   "(2, 3)",
+   "(2, 1)"
+  ],
+  3,
+  "The inner dimensions match and the outer dimensions give the output shape.",
+  "The result has two rows from the left array and one column from the right."
+ ],
+ [
+  "Neural networks",
+  "In a confusion matrix, the true Drop-off row contains one North prediction and no Drop-off predictions. What is Drop-off recall?",
+  [
+   "100%",
+   "50%",
+   "0%",
+   "Undefined because Drop-off was never predicted"
+  ],
+  2,
+  "Recall uses the number of actual examples for that class.",
+  "Recall is true positives divided by actual positives, so it is 0/1 = 0%."
+ ],
+ [
+  "Neural networks",
+  "If a state uses one-hot encoding for 5 taxi rows, 5 columns, 5 passenger values and 4 destinations, how many input features does it have?",
+  [
+   "19",
+   "20",
+   "100",
+   "500"
+  ],
+  0,
+  "One binary column is created for each category of each field.",
+  "The feature count is 5 + 5 + 5 + 4 = 19. Multiplying the category counts gives the number of possible combinations."
+ ],
+ [
+  "Markov models",
+  "A chain starts in A. From A, the probability of staying in A is 0.8. From B, the probability of moving to A is 0.3. What is the probability of being in A after two steps?",
+  [
+   "0.64",
+   "0.70",
+   "0.80",
+   "0.86"
+  ],
+  1,
+  "Consider both A → A → A and A → B → A.",
+  "The two paths contribute 0.8 × 0.8 and 0.2 × 0.3. Their sum is 0.70."
+ ],
+ [
+  "Markov models",
+  "What does a deterministic transition rule specify for each current state and chosen action?",
+  [
+   "One next state with probability 1",
+   "One guaranteed reward for all actions in that state",
+   "A policy that always selects the best action",
+   "An equal probability for each available next state"
+  ],
+  0,
+  "Focus on what the environment does after an action is chosen.",
+  "A deterministic transition assigns all next-state probability to one successor. Action selection is a separate policy decision."
+ ],
+ [
+  "Q-learning",
+  "Which change to ε makes an ε-greedy agent explore less often, with all other settings fixed?",
+  [
+   "Increase ε from 0.1 to 0.5",
+   "Increase γ from 0.9 to 0.99",
+   "Decrease α from 0.5 to 0.1",
+   "Decrease ε from 0.5 to 0.1"
+  ],
+  3,
+  "Identify the parameter that controls the probability of a random action.",
+  "The random-action branch is taken with probability ε, so lowering ε reduces exploration."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "A successful Taxi-v3 trip takes 12 actions including the final drop-off, with no illegal actions. What is its undiscounted total reward?",
+  [
+   "8",
+   "9",
+   "20",
+   "32"
+  ],
+  1,
+  "Count only the actions before the successful drop-off at −1 each.",
+  "The trip earns eleven rewards of −1 followed by +20, for a total of 9."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "Why do four of the 404 reachable Taxi observations have no next-action label in your dataset?",
+  [
+   "They are impossible states in the 500-state encoding.",
+   "They are layouts deliberately removed for testing.",
+   "They are observed after successful drop-off, which ends the episode.",
+   "They are four states in which every action is illegal."
+  ],
+  2,
+  "Think about when those four observations appear.",
+  "A final observation can be returned when a passenger is delivered. The controller does not take another action on that trip."
+ ],
+ [
+  "Pose and transforms",
+  "A point in the world frame is (5, 6). A local frame has the same orientation and origin (2, 3) in world coordinates. What are the point’s local coordinates?",
+  [
+   "(7, 9)",
+   "(−3, −3)",
+   "(5, 6)",
+   "(3, 3)"
+  ],
+  3,
+  "Measure the point’s displacement from the local origin.",
+  "Subtract the origin (2, 3) from (5, 6) to get (3, 3)."
+ ],
+ [
+  "Pose and transforms",
+  "A point at (1, 0) is first translated by (2, 0) and then rotated 90° anticlockwise about the world origin. What is the result?",
+  [
+   "(2, 1)",
+   "(0, 3)",
+   "(3, 0)",
+   "(0, −3)"
+  ],
+  1,
+  "Track the coordinates after the translation before rotating.",
+  "The translation gives (3, 0). A 90° anticlockwise rotation maps that to (0, 3)."
+ ],
+ [
+  "Velocity kinematics",
+  "A planar one-link arm is 2 m long. Its angle is 0 rad from the positive x-axis and its angular rate is +0.5 rad/s anticlockwise. What is its instantaneous tip velocity?",
+  [
+   "(0, 1) m/s",
+   "(1, 0) m/s",
+   "(0, −1) m/s",
+   "(2, 0) m/s"
+  ],
+  0,
+  "At angle zero the motion is tangent to the circular path.",
+  "At this pose the positive angular rate moves the tip in +y at speed 2 × 0.5 = 1 m/s."
+ ],
+ [
+  "Velocity kinematics",
+  "At a pose, J = [[2, 0], [0, 4]]. Which joint rates produce Cartesian velocity [6, 8]ᵀ?",
+  [
+   "[12, 32]ᵀ",
+   "[4, 4]ᵀ",
+   "[3, 2]ᵀ",
+   "[2, 3]ᵀ"
+  ],
+  2,
+  "Solve the two independent equations in Jq̇ = v.",
+  "The equations are 2q̇₁ = 6 and 4q̇₂ = 8, giving q̇₁ = 3 and q̇₂ = 2."
+ ],
+ [
+  "Python",
+  "What is the value of len(range(2, 10, 2))?",
+  [
+   "5",
+   "8",
+   "4",
+   "10"
+  ],
+  2,
+  "The stop value is excluded.",
+  "The sequence is 2, 4, 6, 8."
+ ],
+ [
+  "Python",
+  "What does [10, 20, 30, 40][1:3] return?",
+  [
+   "[10, 20, 30]",
+   "[20, 30]",
+   "[20, 30, 40]",
+   "[10, 20]"
+  ],
+  1,
+  "Slice bounds start at zero.",
+  "Index 1 is included and index 3 is excluded."
+ ],
+ [
+  "Python",
+  "What does {\"red\": 0, \"green\": 1}.get(\"blue\", 4) return?",
+  [
+   "4",
+   "0",
+   "1",
+   "None"
+  ],
+  0,
+  "Check the second argument.",
+  "The missing key returns the supplied default, 4."
+ ],
+ [
+  "Python",
+  "If a = [1, 2] and b = [3, 4] are Python lists, what is a + b?",
+  [
+   "[4, 6]",
+   "[3, 8]",
+   "10",
+   "[1, 2, 3, 4]"
+  ],
+  3,
+  "Consider the operand type.",
+  "List addition concatenates the lists."
+ ],
+ [
+  "Python",
+  "What does np.array([1, 2]) * np.array([3, 4]) return?",
+  [
+   "11",
+   "[4, 6]",
+   "[3, 8]",
+   "[1, 2, 3, 4]"
+  ],
+  2,
+  "The operator is *.",
+  "NumPy multiplies corresponding entries with *."
+ ],
+ [
+  "Python",
+  "What does np.array([1, 2]) @ np.array([3, 4]) return?",
+  [
+   "[3, 8]",
+   "11",
+   "[4, 6]",
+   "10"
+  ],
+  1,
+  "Both arrays are one-dimensional.",
+  "The dot product is 1 × 3 + 2 × 4 = 11."
+ ],
+ [
+  "Python",
+  "If Q has shape (500, 6), what is the shape of Q[:, 4]?",
+  [
+   "(500,)",
+   "(6,)",
+   "(500, 1)",
+   "(4,)"
+  ],
+  0,
+  "A single integer index removes one dimension.",
+  "This selects column 4 across all 500 rows and returns a one-dimensional array."
+ ],
+ [
+  "Python",
+  "What is the result of list(zip([1, 2, 3], [8, 9]))?",
+  [
+   "[(1, 8), (2, 9), (3, None)]",
+   "[(1, 8), (2, 9), (3, 9)]",
+   "[(1, 2), (8, 9)]",
+   "[(1, 8), (2, 9)]"
+  ],
+  3,
+  "Check what happens when one input is exhausted.",
+  "By default zip stops at the shorter input."
+ ],
+ [
+  "Python",
+  "What does np.zeros((5, 6)).size return?",
+  [
+   "11",
+   "5",
+   "30",
+   "6"
+  ],
+  2,
+  "Distinguish shape from element count.",
+  "A 5-by-6 array has 30 elements."
+ ],
+ [
+  "Python",
+  "When will if terminated or truncated: break stop a loop?",
+  [
+   "Only when both flags are true",
+   "When either flag is true",
+   "Only when terminated is true",
+   "When both flags are false"
+  ],
+  1,
+  "Think of the Boolean operator.",
+  "The or condition succeeds if at least one operand is true."
+ ],
+ [
+  "Python",
+  "Suppose a function starts total at 0 and adds each reward from [-1, -10, -1, 20]. What does it return?",
+  [
+   "8",
+   "9",
+   "10",
+   "18"
+  ],
+  0,
+  "Include the illegal-action penalty once.",
+  "The sum is −1 − 10 − 1 + 20 = 8."
+ ],
+ [
+  "Neural networks",
+  "A classifier correctly predicts 3 of 4 actual pickups. What is pickup recall?",
+  [
+   "0.25",
+   "0.50",
+   "1.00",
+   "0.75"
+  ],
+  3,
+  "Use actual pickups as the denominator.",
+  "Recall is 3 divided by 4."
+ ],
+ [
+  "Neural networks",
+  "A model predicts drop-off five times. Three predictions are correct. What is drop-off precision?",
+  [
+   "0.40",
+   "0.75",
+   "0.60",
+   "1.00"
+  ],
+  2,
+  "Use predicted drop-offs as the denominator.",
+  "Precision is 3 divided by 5."
+ ],
+ [
+  "Neural networks",
+  "Two classes have F1 scores of 0.9 and 0.3. What is macro F1?",
+  [
+   "0.30",
+   "0.60",
+   "0.90",
+   "1.20"
+  ],
+  1,
+  "Give each class equal weight.",
+  "Macro F1 is (0.9 + 0.3) / 2."
+ ],
+ [
+  "Neural networks",
+  "A dataset has 80 movement labels and 20 pickup labels. What accuracy does a classifier get by always predicting movement?",
+  [
+   "80%",
+   "20%",
+   "50%",
+   "100%"
+  ],
+  0,
+  "Count the rows with the predicted label.",
+  "It gets all 80 movement labels correct and misses the other 20."
+ ],
+ [
+  "Neural networks",
+  "Why put a fitted scaler inside a cross-validation pipeline?",
+  [
+   "The scaler adds a validation fold.",
+   "The scaler makes every class equally common.",
+   "The scaler prevents all overfitting.",
+   "The scaler learns its parameters separately on each training fold."
+  ],
+  3,
+  "Ask which rows contribute to scale parameters.",
+  "Fitting the scaler inside each fold keeps validation rows out of preprocessing estimates."
+ ],
+ [
+  "Neural networks",
+  "What does backpropagation compute during neural-network training?",
+  [
+   "The true labels for the validation set",
+   "The optimal train/test split",
+   "Gradients of the loss with respect to weights",
+   "The next state of the simulator"
+  ],
+  2,
+  "Separate calculating derivatives from updating weights.",
+  "Backpropagation uses the chain rule to compute gradients that the optimiser uses."
+ ],
+ [
+  "Neural networks",
+  "What is ReLU applied to −3?",
+  [
+   "−3",
+   "0",
+   "3",
+   "1"
+  ],
+  1,
+  "Use max(0, x).",
+  "ReLU clips negative values to zero."
+ ],
+ [
+  "Neural networks",
+  "For two predicted values [3, 8] and targets [5, 8], what is the mean squared error?",
+  [
+   "2",
+   "1",
+   "4",
+   "0"
+  ],
+  0,
+  "Square each error before averaging.",
+  "The squared errors are 4 and 0. Their mean is 2."
+ ],
+ [
+  "Neural networks",
+  "In a 5-fold cross-validation run on 100 rows with equal fold sizes, how many rows train one candidate fit?",
+  [
+   "20",
+   "100",
+   "50",
+   "80"
+  ],
+  3,
+  "One fold is held out on each fit.",
+  "Four of five 20-row folds are used for fitting."
+ ],
+ [
+  "Neural networks",
+  "Why is it sensible to one-hot encode passenger locations such as Red, Green and Blue?",
+  [
+   "The colours represent a continuous distance scale.",
+   "Every passenger starts at the same station.",
+   "Their numeric codes are arbitrary categories.",
+   "It adds labels for unreachable observations."
+  ],
+  2,
+  "Ask whether code 3 means three times code 1.",
+  "One-hot encoding represents categories without treating their numerical codes as magnitudes."
+ ],
+ [
+  "Markov models",
+  "A row of a transition matrix is [0.2, x, 0.5]. What must x equal?",
+  [
+   "0.2",
+   "0.3",
+   "0.5",
+   "0.7"
+  ],
+  1,
+  "All possible destinations are included.",
+  "The row must sum to 1, so x = 1 − 0.2 − 0.5 = 0.3."
+ ],
+ [
+  "Markov models",
+  "If P(A → B) = 0.4 and P(B → C) = 0.5, what is the probability of the specific path A → B → C given a start in A?",
+  [
+   "0.20",
+   "0.90",
+   "0.45",
+   "0.10"
+  ],
+  0,
+  "Track a particular path rather than all possible paths.",
+  "Multiply the two transition probabilities to get 0.20."
+ ],
+ [
+  "Markov models",
+  "What makes a state absorbing?",
+  [
+   "It can only be entered from itself.",
+   "Every transition to it has equal probability.",
+   "It is always the initial state.",
+   "Once entered, it is never left."
+  ],
+  3,
+  "Inspect its self-transition probability.",
+  "An absorbing state has self-transition probability 1."
+ ],
+ [
+  "Markov models",
+  "Which quantity turns an uncontrolled Markov chain into a decision-making model with feedback?",
+  [
+   "An extra name for every state",
+   "A fixed number of observations per sample",
+   "Actions with action-dependent transitions and rewards",
+   "A hidden copy of the same transition matrix"
+  ],
+  2,
+  "Think of what the agent chooses and receives.",
+  "An MDP describes actions, transitions and rewards in addition to states."
+ ],
+ [
+  "Markov models",
+  "A Markov chain starts in A with certainty and stays in A each step with probability 0.5. What is the probability of remaining in A throughout the next three steps?",
+  [
+   "0.25",
+   "0.125",
+   "0.50",
+   "0.75"
+  ],
+  1,
+  "Each of the three transitions must be A to A.",
+  "Multiply 0.5 three times to get 0.125."
+ ],
+ [
+  "Markov models",
+  "A row-stochastic matrix has P[A,B] = 0.4. What does this entry mean?",
+  [
+   "Probability of next state B given current state A",
+   "Probability of next state A given current state B",
+   "Unconditional probability of starting in B",
+   "Probability of being in A and B simultaneously"
+  ],
+  0,
+  "Rows identify the current state in this convention.",
+  "The row supplies the condition and the column supplies the successor."
+ ],
+ [
+  "Markov models",
+  "A chain always switches between A and B. Starting in A, where is it after 7 transitions?",
+  [
+   "A with probability 1",
+   "A and B with probability 0.5 each",
+   "B with probability 1/7",
+   "B with probability 1"
+  ],
+  3,
+  "Check whether the number of switches is odd.",
+  "Odd numbers of switches end in B."
+ ],
+ [
+  "Markov models",
+  "A chain is currently in B with certainty. Its transition row for B is [0.1, 0.2, 0.7] for states A, B, C. What is the next-state distribution?",
+  [
+   "[0, 1, 0]",
+   "[0.3, 0.3, 0.4]",
+   "[0.1, 0.2, 0.7]",
+   "[0.7, 0.2, 0.1]"
+  ],
+  2,
+  "Only one starting row can contribute.",
+  "With all initial probability on B, the result is exactly the B row."
+ ],
+ [
+  "Markov models",
+  "A row-stochastic transition matrix represents a stationary distribution as a row vector π. Which relation must hold?",
+  [
+   "πP = 0",
+   "πP = π",
+   "πP = 1",
+   "πP = 2π"
+  ],
+  1,
+  "The distribution is unchanged by one step.",
+  "Multiplying the row distribution by P leaves it unchanged at stationarity."
+ ],
+ [
+  "Markov models",
+  "A state description includes taxi position but omits whether the passenger is on board. Why can that break the Markov property?",
+  [
+   "The same position and action can give different outcomes depending on passenger status.",
+   "The taxi position is represented by an integer.",
+   "The taxi map contains walls.",
+   "The environment has more than one destination."
+  ],
+  0,
+  "Consider the effect of drop-off at the correct station.",
+  "passenger status can affect rewards and termination, so the position alone may hide relevant state information."
+ ],
+ [
+  "Markov models",
+  "An MDP policy is deterministic. What is fixed once the current state is given?",
+  [
+   "The successor state even when dynamics are stochastic",
+   "The reward for every future action",
+   "The entire sequence of future states",
+   "The action selected by the policy"
+  ],
+  3,
+  "Separate policy randomness from environment randomness.",
+  "A deterministic policy fixes the action. The environment can still have stochastic outcomes."
+ ],
+ [
+  "Q-learning",
+  "If γ = 0, a nonterminal transition gives reward 3 and the next state's largest Q-value is 8. What is the Q-learning target?",
+  [
+   "8",
+   "11",
+   "3",
+   "0"
+  ],
+  2,
+  "The discount multiplies the future term.",
+  "The target is 3 + 0 × 8 = 3."
+ ],
+ [
+  "Q-learning",
+  "If α = 1, an old Q-value is 10 and its target is 3. What is the updated value?",
+  [
+   "10",
+   "3",
+   "7",
+   "13"
+  ],
+  1,
+  "The learning rate controls how far to move.",
+  "The whole difference is applied: 10 + 1 × (3 − 10) = 3."
+ ],
+ [
+  "Q-learning",
+  "If α = 0, an old Q-value is 6 and its target is 12. What is the updated value?",
+  [
+   "6",
+   "12",
+   "9",
+   "0"
+  ],
+  0,
+  "The update term is multiplied by α.",
+  "The adjustment is zero, so the estimate stays at 6."
+ ],
+ [
+  "Q-learning",
+  "A Q-table row is [−5, −2, −9]. Under a greedy policy, which action index is chosen?",
+  [
+   "0",
+   "2",
+   "None",
+   "1"
+  ],
+  3,
+  "Select the greatest signed value.",
+  "−2 is greater than −5 and −9, and its index is 1."
+ ],
+ [
+  "Q-learning",
+  "What makes Q-learning off-policy?",
+  [
+   "It uses the Q-value of the next action actually selected.",
+   "It learns only after a whole episode ends.",
+   "It uses the best next-state value even if the behaviour policy takes a different action.",
+   "It ignores rewards observed during exploration."
+  ],
+  2,
+  "Compare the update target with the behaviour policy.",
+  "The maximum next-state value is used regardless of the exploratory action that the agent actually takes."
+ ],
+ [
+  "Q-learning",
+  "For rewards +2 followed by +6, what is the return with γ = 0.5?",
+  [
+   "4",
+   "5",
+   "8",
+   "3"
+  ],
+  1,
+  "The current reward has weight 1.",
+  "The return is 2 + 0.5 × 6 = 5."
+ ],
+ [
+  "Q-learning",
+  "A terminal action earns +20. The old estimate is 4 and α = 0.25. What is the new estimate?",
+  [
+   "8",
+   "5",
+   "20",
+   "9"
+  ],
+  0,
+  "Move one quarter of the way to the immediate reward.",
+  "The update is 4 + 0.25 × (20 − 4) = 8."
+ ],
+ [
+  "Q-learning",
+  "When comparing two exploration schedules, what is held fixed in a one-factor-at-a-time experiment?",
+  [
+   "Only the total number of available actions",
+   "The outcome of each random action",
+   "The final Q-table",
+   "Learning rate, discount, rewards and other settings"
+  ],
+  3,
+  "Vary the schedule and control the other inputs.",
+  "Holding the other settings fixed makes the effect of the exploration schedule easier to interpret."
+ ],
+ [
+  "Q-learning",
+  "Which quantity best tests whether a trained Taxi controller finds the shortest routes?",
+  [
+   "Its average number of exploratory actions during training",
+   "Its largest entry in the Q-table",
+   "Its step counts compared with minimum steps from the same starts",
+   "The number of rows in the dataset"
+  ],
+  2,
+  "Evaluate what the policy actually does on matched trips.",
+  "A shortest-path benchmark gives the minimum action count for each start."
+ ],
+ [
+  "Q-learning",
+  "What happens if ε = 1 and the exploration branch samples uniformly from six actions?",
+  [
+   "The greedy action is chosen with probability 1.",
+   "Each action is chosen with probability 1/6.",
+   "The first tied action is chosen with probability 1.",
+   "Only the five non-greedy actions are possible."
+  ],
+  1,
+  "At ε = 1, the exploration branch always runs.",
+  "The uniform sampler includes all six actions, including any greedy action."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "How many state identifiers come from 25 taxi cells, 5 passenger statuses and 4 destinations?",
+  [
+   "500",
+   "404",
+   "400",
+   "125"
+  ],
+  0,
+  "Multiply the independent counts in the encoding.",
+  "25 × 5 × 4 = 500 state identifiers, though some are unreachable."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What does observation_space.n describe in Taxi-v3?",
+  [
+   "Number of actions",
+   "Number of moves taken",
+   "Number of allowed steps per episode",
+   "Number of encoded observations"
+  ],
+  3,
+  "The attribute belongs to the observation space.",
+  "It counts observation IDs. The action count is in action_space.n."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What should usually happen after an episode ends before starting the next trip?",
+  [
+   "Repeat the last env.step().",
+   "Set ε to zero automatically.",
+   "Call env.reset().",
+   "Recreate the complete Q-table."
+  ],
+  2,
+  "The environment needs a new initial observation.",
+  "Reset starts a fresh episode and returns its initial observation and info."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What is the Taxi-v3 reward for trying to move into a wall?",
+  [
+   "−10",
+   "−1",
+   "0",
+   "+20"
+  ],
+  1,
+  "A blocked move still uses a step.",
+  "The move leaves the state unchanged and incurs the ordinary step reward of −1."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What reward does Taxi-v3 give for attempting a pickup when the taxi is in the wrong square?",
+  [
+   "−10",
+   "−1",
+   "0",
+   "+20"
+  ],
+  0,
+  "An illegal pickup has a separate penalty.",
+  "Taxi-v3 charges −10 for the illegal pickup."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "Why use the same evaluation seeds for both controllers?",
+  [
+   "To guarantee all starts are unseen during training",
+   "To make the two controllers take the same actions",
+   "To remove the need to count failures",
+   "To compare their behaviour from matched starts"
+  ],
+  3,
+  "Seeds determine the reproducible starting configurations.",
+  "The matched starts prevent different sampled trips from obscuring the controller comparison."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "A controller arrives at the correct destination carrying the passenger. What action actually ends the successful trip?",
+  [
+   "Pickup",
+   "Any legal movement",
+   "Drop-off",
+   "Reset"
+  ],
+  2,
+  "Arrival and delivery are separate events.",
+  "Taxi terminates successfully when the controller executes a legal drop-off at the requested destination."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What is the meaning of the decoded passenger value 4 in Taxi-v3?",
+  [
+   "Passenger is at the Yellow station",
+   "Passenger is inside the taxi",
+   "Passenger wants to go to Green",
+   "Taxi is in the bottom row"
+  ],
+  1,
+  "Four codes are reserved for stations.",
+  "Passenger values 0 through 3 denote stations. Value 4 means the passenger is on board."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "A deterministic controller revisits the exact same state with an unchanged policy. What follows until a time limit intervenes?",
+  [
+   "It repeats the same actions and state sequence.",
+   "It automatically switches to a different action.",
+   "It receives +20 for revisiting a state.",
+   "It resets and starts at another station."
+  ],
+  0,
+  "The same state gives the same action and successor.",
+  "In a deterministic simulator the repeated state leads to the same sequence again."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "What do you pass to env.step in Taxi-v3?",
+  [
+   "A decoded state tuple",
+   "A table of action values",
+   "The entire episode history",
+   "A single action ID"
+  ],
+  3,
+  "The environment already keeps track of the current state.",
+  "The step call takes the selected discrete action."
+ ],
+ [
+  "Taxi and Gymnasium",
+  "Two policies complete the same Taxi trip with no penalties. Policy A takes 10 actions and B takes 14. How much more undiscounted reward does A earn?",
+  [
+   "0",
+   "10",
+   "4",
+   "24"
+  ],
+  2,
+  "Both receive the same final reward.",
+  "A saves four actions that would each cost −1, so it earns four extra reward units."
+ ],
+ [
+  "Pose and transforms",
+  "What information makes up the pose of a rigid robot in 2D?",
+  [
+   "Position and speed",
+   "Position and orientation",
+   "Orientation and angular velocity",
+   "Velocity and acceleration"
+  ],
+  1,
+  "Pose describes where the robot is and how it is aligned.",
+  "The pose consists of position coordinates and heading."
+ ],
+ [
+  "Pose and transforms",
+  "A point (3, 2) is rotated 180° about the origin. What are its new coordinates?",
+  [
+   "(−3, −2)",
+   "(2, 3)",
+   "(−2, 3)",
+   "(3, −2)"
+  ],
+  0,
+  "Both axes reverse after a half-turn.",
+  "A 180° rotation changes the signs of both coordinates."
+ ],
+ [
+  "Pose and transforms",
+  "Rotate (0, 2) by 90° clockwise about the origin. What is the result?",
+  [
+   "(−2, 0)",
+   "(0, −2)",
+   "(0, 2)",
+   "(2, 0)"
+  ],
+  3,
+  "Visualise positive y turning towards positive x.",
+  "A clockwise quarter-turn maps (x, y) to (y, −x)."
+ ],
+ [
+  "Pose and transforms",
+  "A 2D homogeneous transform acts on [x, y, 1]ᵀ. What is the matrix shape?",
+  [
+   "2 × 2",
+   "4 × 4",
+   "3 × 3",
+   "1 × 3"
+  ],
+  2,
+  "The output is also a homogeneous 2D point.",
+  "The matrix maps three homogeneous coordinates to three."
+ ],
+ [
+  "Pose and transforms",
+  "Which entry goes last when representing a 2D direction vector in homogeneous coordinates?",
+  [
+   "1",
+   "0",
+   "−1",
+   "Its magnitude"
+  ],
+  1,
+  "A translation should leave a direction unchanged.",
+  "The final zero prevents the translation column from affecting the vector."
+ ],
+ [
+  "Pose and transforms",
+  "Two homogeneous transforms act on column vectors. Which operation acts first in T₁T₂p?",
+  [
+   "T₂",
+   "T₁",
+   "Both simultaneously",
+   "Neither until translation is removed"
+  ],
+  0,
+  "Evaluate the matrix product nearest the vector first.",
+  "T₂p is evaluated before multiplying by T₁."
+ ],
+ [
+  "Pose and transforms",
+  "A frame rotates a point by R and then translates it by t, so p_world = Rp_local + t. Which recovers p_local?",
+  [
+   "Rᵀp_world + t",
+   "R(p_world − t)",
+   "Rp_world + t",
+   "Rᵀ(p_world − t)"
+  ],
+  3,
+  "Undo the translation before undoing the rotation.",
+  "Subtract t first and use Rᵀ = R⁻¹ for a rotation."
+ ],
+ [
+  "Pose and transforms",
+  "What is the determinant of a proper planar rotation matrix?",
+  [
+   "0",
+   "−1",
+   "+1",
+   "It equals the angle in radians."
+  ],
+  2,
+  "A proper rotation preserves orientation and area.",
+  "Its determinant is cos²θ + sin²θ = 1."
+ ],
+ [
+  "Pose and transforms",
+  "Two planar rotations of +30° and +45° about the same origin are composed. What is the resulting angle?",
+  [
+   "+15°",
+   "+75°",
+   "−75°",
+   "+135°"
+  ],
+  1,
+  "Both rotations have the same sign and centre.",
+  "Their angles add to 75°."
+ ],
+ [
+  "Pose and transforms",
+  "A translation sends (2, 3) to (6, 1). What is the translation vector?",
+  [
+   "(4, −2)",
+   "(−4, 2)",
+   "(8, 4)",
+   "(3, 1)"
+  ],
+  0,
+  "Subtract the old coordinates from the new ones.",
+  "The difference is (6 − 2, 1 − 3) = (4, −2)."
+ ],
+ [
+  "Pose and transforms",
+  "A frame is rotated +90° relative to world axes. Its local +x direction points along which world direction?",
+  [
+   "−y",
+   "+x",
+   "−x",
+   "+y"
+  ],
+  3,
+  "Rotate the unit vector (1, 0).",
+  "The transformed unit vector is (0, 1)."
+ ],
+ [
+  "Pose and transforms",
+  "What is the lower row of a standard 3 × 3 homogeneous 2D rigid-body transform?",
+  [
+   "[1, 1, 1]",
+   "[0, 1, 0]",
+   "[0, 0, 1]",
+   "[1, 0, 0]"
+  ],
+  2,
+  "A point's final homogeneous coordinate should stay 1.",
+  "The row [0, 0, 1] preserves the last coordinate."
+ ],
+ [
+  "Velocity kinematics",
+  "For a planar one-link arm of length 3 m at angle 0, what is its tip position?",
+  [
+   "(0, 3) m",
+   "(3, 0) m",
+   "(−3, 0) m",
+   "(0, 0) m"
+  ],
+  1,
+  "The angle is measured from positive x.",
+  "The link lies along positive x and has length 3 m."
+ ],
+ [
+  "Velocity kinematics",
+  "What maps joint rates to Cartesian endpoint velocity?",
+  [
+   "The Jacobian at the current pose",
+   "The joint-position vector alone",
+   "The determinant of the rotation matrix",
+   "The sum of the link lengths"
+  ],
+  0,
+  "The mapping is a matrix that varies with the pose.",
+  "The velocity relation is v = J(q)q̇."
+ ],
+ [
+  "Velocity kinematics",
+  "For a robot with 3 joints and endpoint velocity [vₓ, vᵧ]ᵀ, what is the translational Jacobian shape?",
+  [
+   "3 × 2",
+   "2 × 2",
+   "3 × 3",
+   "2 × 3"
+  ],
+  3,
+  "Rows correspond to outputs and columns to joint rates.",
+  "Two Cartesian outputs and three joint-rate inputs give shape 2 × 3."
+ ],
+ [
+  "Velocity kinematics",
+  "If both joint rates are zero, what is v = Jq̇ for a stationary-base arm?",
+  [
+   "The end-effector position",
+   "The first column of J",
+   "The zero vector",
+   "Undefined when J is singular"
+  ],
+  2,
+  "Think of any matrix multiplying a zero vector.",
+  "Every row has a dot product of zero with q̇."
+ ],
+ [
+  "Velocity kinematics",
+  "A two-link planar arm has lengths 1 m and 2 m. Both relative joint angles are zero. What is its tip position?",
+  [
+   "(1, 2) m",
+   "(3, 0) m",
+   "(0, 3) m",
+   "(−1, 0) m"
+  ],
+  1,
+  "Both links point along the same axis.",
+  "The x contributions add to 3 m and the y contributions are zero."
+ ],
+ [
+  "Velocity kinematics",
+  "For a one-link planar arm of length L, x = L cos(q). What is ∂x/∂q?",
+  [
+   "−L sin(q)",
+   "L sin(q)",
+   "L cos(q)",
+   "−L cos(q)"
+  ],
+  0,
+  "Differentiate cosine with respect to the angle.",
+  "The derivative of cos(q) is −sin(q)."
+ ],
+ [
+  "Velocity kinematics",
+  "A planar arm has translational Jacobian J = [[1, 2], [0, 1]]. What endpoint velocity results from q̇ = [0, 3]ᵀ?",
+  [
+   "[3, 6]ᵀ",
+   "[0, 3]ᵀ",
+   "[2, 1]ᵀ",
+   "[6, 3]ᵀ"
+  ],
+  3,
+  "Only the second column contributes.",
+  "The second column multiplied by 3 is [6, 3]ᵀ."
+ ],
+ [
+  "Velocity kinematics",
+  "Which problem asks for joint angles that place the tip at a specified Cartesian position?",
+  [
+   "Forward position kinematics",
+   "Forward velocity kinematics",
+   "Inverse position kinematics",
+   "Reward shaping"
+  ],
+  2,
+  "Identify which quantities are given and which are unknown.",
+  "Inverse position kinematics starts with the desired endpoint and solves for joint positions."
+ ],
+ [
+  "Velocity kinematics",
+  "What is represented by column 2 of the Jacobian of a two-joint arm?",
+  [
+   "Endpoint position when the second angle is zero",
+   "Endpoint velocity for unit joint-2 rate with joint 1 held still",
+   "The component of velocity along world y only",
+   "The inverse transform from the tip to the base"
+  ],
+  1,
+  "Set q̇ to [0, 1]ᵀ.",
+  "Multiplication by [0, 1]ᵀ selects the second column of J."
+ ],
+ [
+  "Velocity kinematics",
+  "A 2D tip velocity is (3, 4) m/s. What is its speed?",
+  [
+   "5 m/s",
+   "7 m/s",
+   "12 m/s",
+   "25 m/s"
+  ],
+  0,
+  "Use the Euclidean norm.",
+  "The speed is √(3² + 4²) = 5 m/s."
+ ]
+];
+const byId = id => document.getElementById(id);
+const topic = byId("topic");
+const list = byId("questions");
+const questionNav = byId("navigator");
+const storageKey = "applied-robotics-ict-mixed-scores-v1";
+const sessions = new Map();
+let history = [];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey));
+  if (Array.isArray(saved)) history = saved.filter(entry => Number.isInteger(entry?.correct) && Number.isInteger(entry?.total) && entry.total > 0 && entry.correct >= 0 && entry.correct <= entry.total);
+} catch {
+  // The quiz can still track scores in memory if storage is unavailable.
+}
+
+const topics = [...new Set(bank.map(question => question[0]))];
+for (const name of topics) {
+  topic.add(new Option(name, name));
+}
+
+function shuffle(items) {
+  for (let index = items.length - 1; index > 0; index--) {
+    const random = Math.floor(Math.random() * (index + 1));
+    [items[index], items[random]] = [items[random], items[index]];
+  }
+  return items;
+}
+
+function mixedQuestions() {
+  const categories = shuffle([...topics]);
+  return categories.flatMap((name, index) => {
+    const questions = shuffle(bank.filter(question => question[0] === name));
+    return questions.slice(0, index < 2 ? 5 : 4);
+  });
+}
+
+function newSession(category, previous) {
+  const order = shuffle(category ? bank.filter(question => question[0] === category) : mixedQuestions());
+  if (order.length > 1 && previous?.order.every((question, index) => question === order[index])) {
+    order.push(order.shift());
+  }
+  const session = { order, answers: new Map(), active: 0, recorded: false };
+  sessions.set(category, session);
+  return session;
+}
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function renderHistory() {
+  byId("history-note").textContent = history.length
+    ? "Completed All topics attempts"
+    : "Finish all questions in All topics to record your first score.";
+  byId("history").replaceChildren(...history.map(({correct, total}, index) => {
+    const row = element("li", "");
+    row.append(element("span", "Attempt " + (index + 1)), element("strong", correct + "/" + total + " · " + Math.round(100 * correct / total) + "%"));
+    return row;
+  }).reverse());
+}
+
+function updateProgress(session, category) {
+  const correct = [...session.answers.values()].filter(answer => answer.correct).length;
+  const total = session.order.length;
+  byId("score").textContent = session.answers.size + " of " + total + " answered · " + correct + " correct";
+  Array.from(questionNav.children).forEach((button, index) => {
+    const answer = session.answers.get(session.order[index]);
+    button.className = (index === session.active ? "active " : "") + (answer ? (answer.correct ? "right" : "wrong") : "");
+    button.setAttribute("aria-label", "Question " + (index + 1) + (answer ? (answer.correct ? ", correct" : ", incorrect") : ", unanswered"));
+    if (index === session.active) button.setAttribute("aria-current", "location");
+    else button.removeAttribute("aria-current");
+  });
+  if (!category && session.answers.size === total && !session.recorded) {
+    session.recorded = true;
+    history.push({correct, total});
+    try { localStorage.setItem(storageKey, JSON.stringify(history)); } catch {}
+    renderHistory();
+  }
+}
+
+function makeQuestion(question, index, session, category) {
+  const [name, prompt, options, correct, clue, explanation] = question;
+  const card = element("section", "", "question");
+  card.id = "question-" + (index + 1);
+  card.tabIndex = -1;
+  const heading = element("h2", prompt);
+  heading.id = card.id + "-heading";
+  card.setAttribute("aria-labelledby", heading.id);
+  const choices = element("div", "", "options");
+  const feedback = element("p", "", "feedback");
+  feedback.setAttribute("role", "status");
+  const hintButton = element("button", "Show hint", "hint-button");
+  const hint = element("p", clue);
+  hint.hidden = true;
+  hintButton.setAttribute("aria-expanded", "false");
+  hintButton.onclick = () => {
+    hint.hidden = !hint.hidden;
+    hintButton.textContent = hint.hidden ? "Show hint" : "Hide hint";
+    hintButton.setAttribute("aria-expanded", String(!hint.hidden));
+  };
+
+  function showAnswer(selected) {
+    Array.from(choices.children).forEach((button, optionIndex) => {
+      if (optionIndex === correct) button.classList.add("right");
+      if (optionIndex === selected && selected !== correct) button.classList.add("wrong");
+      button.setAttribute("aria-disabled", "true");
+    });
+    feedback.textContent = (selected === correct ? "Correct. " : "Answer: " + options[correct] + ". ") + explanation;
+  }
+
+  options.forEach((option, optionIndex) => {
+    const button = element("button", "ABCD"[optionIndex] + ". " + option, "option");
+    button.type = "button";
+    button.onclick = () => {
+      if (session.answers.has(question)) return;
+      session.active = index;
+      session.answers.set(question, {selected: optionIndex, correct: optionIndex === correct});
+      showAnswer(optionIndex);
+      updateProgress(session, category);
+    };
+    choices.append(button);
+  });
+  if (session.answers.has(question)) showAnswer(session.answers.get(question).selected);
+  card.append(element("p", "Question " + (index + 1) + (category ? " · " + name : ""), "question-meta"),
+              heading, choices, hintButton, hint, feedback);
+  return card;
+}
+
+function render() {
+  const category = topic.value;
+  const session = sessions.get(category) ?? newSession(category);
+  const cards = session.order.map((question, index) => makeQuestion(question, index, session, category));
+  list.replaceChildren(...cards);
+  questionNav.replaceChildren(...cards.map((card, index) => {
+    const button = element("button", String(index + 1));
+    button.type = "button";
+    button.onclick = () => {
+      session.active = index;
+      card.focus({preventScroll: true});
+      card.scrollIntoView({block: "start"});
+      updateProgress(session, category);
+    };
+    return button;
+  }));
+  updateProgress(session, category);
+}
+
+topic.onchange = render;
+byId("restart").onclick = () => {
+  newSession(topic.value, sessions.get(topic.value));
+  render();
+  window.scrollTo(0, 0);
+};
+renderHistory();
+render();
+</script></html>
